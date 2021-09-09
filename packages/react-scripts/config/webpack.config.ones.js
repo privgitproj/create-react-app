@@ -233,13 +233,36 @@ module.exports = function(webpackEnv) {
      * 所有 host 和 plugin 内同时依赖的且依赖单例才能正常工作的包都需要作为 external
      * 例如 react hooks 的实现依赖于一个内部计数器实例，多个不同的 react 包一起工作将导致 hooks 出错
      */
-    externals: {
-      '@ones-ai/opf-core': '__ONES_AI_OPF_CORE',
-      '@ones-plugin/ui': '__ONES_PLUGIN_UI',
-      'react': 'react',
-      'react-router': 'react-router',
-      'react-router-dom': 'react-router-dom',
-    },
+     externals: [
+      {
+        '@ones-ai/opf-core': '__ONES_AI_OPF_CORE',
+        '@ones-plugin/ui': '__ONES_PLUGIN_UI',
+        'react': 'react',
+        'react-router': 'react-router',
+        'react-router-dom': 'react-router-dom',
+      },
+      function(context, request = '', callback) {
+        const scopedPkgMatcher = request.match(new RegExp('@([a-z\\d][\\w-.]+)/([a-z\\d][\\w-.]*)'));
+
+        if (scopedPkgMatcher) {
+          const [match, scoped, pkg] = scopedPkgMatcher;
+
+          switch (scoped) {
+            case 'ones':
+              callback(null, 'root ' + `__ONES_INJECTION['${pkg}']`);
+              break;
+            case 'shared':
+              callback(null, 'root ' + `__SHARED_INJECTION['${pkg}']`);
+              break;
+            default:
+              callback();
+              break;
+          }
+        }
+
+        callback();
+      }
+    ],
     optimization: {
       minimize: false,
       minimizer: [
